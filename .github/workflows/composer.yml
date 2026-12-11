@@ -37,38 +37,18 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
-          tools: composer:v2
+          tools: composer:v2, flex
           coverage: none
 
-      - name: Resolve consumer dependencies
-        id: consumer
+      - name: Install runtime dependencies
         env:
-          SYMFONY_VERSION: ${{ matrix.symfony }}
-          BLOCK_INSECURE: ${{ matrix.check == 'audit' }}
+          SYMFONY_REQUIRE: ${{ matrix.symfony }}
+          COMPOSER_NO_SECURITY_BLOCKING: ${{ matrix.check == 'compatibility' && '1' || '0' }}
         run: |
-          consumer_dir=$(mktemp -d)
-          jq --arg package_path "$GITHUB_WORKSPACE" --arg symfony "$SYMFONY_VERSION" --argjson block_insecure "$BLOCK_INSECURE" '
-            {
-              repositories: [{
-                type: "path",
-                url: $package_path,
-                options: {versions: {"vanta/dadata": "dev-compatibility"}}
-              }],
-              require: (
-                reduce ("property-access", "property-info", "serializer", "string", "type-info", "uid") as $component
-                  ({"vanta/dadata": "dev-compatibility", "guzzlehttp/guzzle": "^7.7"};
-                   .["symfony/" + $component] = $symfony)
-              ),
-              config: {audit: (.config.audit + {"block-insecure": $block_insecure})}
-            }
-          ' composer.json > "$consumer_dir/composer.json"
-          cd "$consumer_dir"
-          composer update --with-all-dependencies --no-interaction --prefer-dist --no-audit --no-plugins --no-scripts
-          composer show --locked 'symfony/*'
-          composer check-platform-reqs
-          echo "directory=$consumer_dir" >> "$GITHUB_OUTPUT"
+          composer update --no-dev --no-interaction --prefer-dist --no-audit --no-scripts
+          composer show 'symfony/*'
+          composer check-platform-reqs --no-dev
 
-      - name: Audit consumer dependencies
+      - name: Audit runtime dependencies
         if: matrix.check == 'audit'
-        working-directory: ${{ steps.consumer.outputs.directory }}
         run: composer audit --no-dev
