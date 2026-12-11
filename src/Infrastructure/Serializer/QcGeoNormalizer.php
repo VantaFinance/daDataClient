@@ -35,11 +35,11 @@ final class QcGeoNormalizer implements Denormalizer
 
     /**
      * @psalm-suppress MissingParamType, MethodSignatureMismatch
-     *
-     * @param array{deserialization_path?: non-empty-string} $context
      */
     public function denormalize($data, string $type, ?string $format = null, array $context = []): QcGeo
     {
+        $path = \is_string($context['deserialization_path'] ?? null) ? $context['deserialization_path'] : null;
+
         if (\is_int($data)) {
             $data = (string) $data;
         }
@@ -49,7 +49,7 @@ final class QcGeoNormalizer implements Denormalizer
                 sprintf('Ожидали строку, получили: %s.', get_debug_type($data)),
                 $data,
                 ['string'],
-                $context['deserialization_path'] ?? null,
+                $path,
                 true
             );
         }
@@ -59,7 +59,7 @@ final class QcGeoNormalizer implements Denormalizer
                 'Ожидали число в виде строки',
                 $data,
                 ['string'],
-                $context['deserialization_path'] ?? null,
+                $path,
                 true
             );
         }
@@ -71,7 +71,7 @@ final class QcGeoNormalizer implements Denormalizer
                 $e->getMessage(),
                 $data,
                 ['string'],
-                $context['deserialization_path'] ?? null,
+                $path,
                 true
             );
         }

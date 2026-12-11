@@ -35,17 +35,17 @@ final class CapitalMarkerNormalizer implements Denormalizer
 
     /**
      * @psalm-suppress MissingParamType, MethodSignatureMismatch
-     *
-     * @param array{deserialization_path?: non-empty-string} $context
      */
     public function denormalize($data, string $type, ?string $format = null, array $context = []): CapitalMarker
     {
+        $path = \is_string($context['deserialization_path'] ?? null) ? $context['deserialization_path'] : null;
+
         if (!\is_string($data)) {
             throw NotNormalizableValueException::createForUnexpectedDataType(
                 sprintf('Ожидали строку, получили: %s.', get_debug_type($data)),
                 $data,
                 ['string'],
-                $context['deserialization_path'] ?? null,
+                $path,
                 true
             );
         }
@@ -55,7 +55,7 @@ final class CapitalMarkerNormalizer implements Denormalizer
                 'Ожидали число в виде строки',
                 $data,
                 ['string'],
-                $context['deserialization_path'] ?? null,
+                $path,
                 true
             );
         }
@@ -67,7 +67,7 @@ final class CapitalMarkerNormalizer implements Denormalizer
                 $e->getMessage(),
                 $data,
                 ['string'],
-                $context['deserialization_path'] ?? null,
+                $path,
                 true
             );
         }

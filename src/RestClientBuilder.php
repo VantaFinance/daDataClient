@@ -27,9 +27,6 @@ use Symfony\Component\Serializer\Normalizer\UidNormalizer;
 use Symfony\Component\Serializer\Normalizer\UnwrappingDenormalizer;
 use Symfony\Component\Serializer\Serializer as SymfonySerializer;
 use Symfony\Component\Serializer\SerializerInterface as Serializer;
-
-use function Vanta\Integration\DaData\Infrastructure\Composer\isOldPackage;
-
 use Vanta\Integration\DaData\Infrastructure\HttpClient\ConfigurationClient;
 use Vanta\Integration\DaData\Infrastructure\HttpClient\HttpClient;
 use Vanta\Integration\DaData\Infrastructure\HttpClient\Middleware\AuthorizationMiddleware;
@@ -39,7 +36,6 @@ use Vanta\Integration\DaData\Infrastructure\HttpClient\Middleware\Middleware;
 use Vanta\Integration\DaData\Infrastructure\HttpClient\Middleware\PipelineMiddleware;
 use Vanta\Integration\DaData\Infrastructure\HttpClient\Middleware\SourceAwareMiddleware;
 use Vanta\Integration\DaData\Infrastructure\HttpClient\Middleware\UrlMiddleware;
-use Vanta\Integration\DaData\Infrastructure\PropertyInfo\Extractor\PollyfillPhpStanExtractor;
 use Vanta\Integration\DaData\Infrastructure\Serializer\CapitalMarkerNormalizer;
 use Vanta\Integration\DaData\Infrastructure\Serializer\CountryIsoNormalizer;
 use Vanta\Integration\DaData\Infrastructure\Serializer\EnumNormalizer;
@@ -102,17 +98,6 @@ final class RestClientBuilder
     public static function create(PsrHttpClient $client, ?string $apiKey = null, ?string $secretKey = null): self
     {
         $classMetadataFactory = new ClassMetadataFactory(new LoaderChain([]));
-        $typeExtractors       = [];
-
-        /* @infection-ignore-all */
-        if (isOldPackage('symfony/property-info', '7.1.8')) {
-            $typeExtractors[] = new PollyfillPhpStanExtractor();
-        }
-
-        /* @infection-ignore-all */
-        if (!isOldPackage('symfony/property-info', '7.1.8')) {
-            $typeExtractors[] = new PhpStanExtractor();
-        }
 
         $serializer = new SymfonySerializer([
             new RegionIsoNormalizer(),
@@ -130,13 +115,7 @@ final class RestClientBuilder
                 $classMetadataFactory,
                 new MetadataAwareNameConverter($classMetadataFactory, new CamelCaseToSnakeCaseNameConverter()),
                 null,
-                new PropertyInfoExtractor(
-                    [],
-                    $typeExtractors,
-                    [],
-                    [],
-                    [],
-                ),
+                new PropertyInfoExtractor(typeExtractors: [new PhpStanExtractor()]),
                 new ClassDiscriminatorFromClassMetadata($classMetadataFactory)
             ),
             new ArrayDenormalizer(),

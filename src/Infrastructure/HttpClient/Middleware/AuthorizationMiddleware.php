@@ -21,9 +21,12 @@ final class AuthorizationMiddleware implements Middleware
     {
         $request = $request->withAddedHeader('Content-Type', 'application/json');
 
-        if (null != $configuration->getApiKey() && null != $configuration->getSecretKey()) {
-            $request = $request->withAddedHeader('Authorization', sprintf('TOKEN %s', $configuration->getApiKey()))
-                ->withAddedHeader('X-Secret', $configuration->getSecretKey())
+        $apiKey    = $configuration->getApiKey();
+        $secretKey = $configuration->getSecretKey();
+
+        if (null !== $apiKey && null !== $secretKey) {
+            $request = $request->withAddedHeader('Authorization', sprintf('TOKEN %s', $apiKey))
+                ->withAddedHeader('X-Secret', $secretKey)
             ;
         }
 
